@@ -45,13 +45,14 @@ function modelFolderSlug(modelName = '') {
   if (s.includes('saydam') || s.includes('is-net') || s.includes('arka_plan')) return 'Saydam_Objeler';
   if (s.includes('flux.1-dev') || s.includes('flux1_dev') || s.includes('flux-dev')) return 'FLUX.1-dev';
   if (s.includes('flux')) return 'FLUX.1-schnell';
-  if (s.includes('ragnarok') || s.includes('juggernaut')) return 'Juggernaut_Ragnarok';
+  if (s.includes('ragnarok')) return 'Juggernaut_Ragnarok';
+  if (s.includes('juggernaut')) return 'Juggernaut_XL';
   if (s.includes('dmd')) return 'SDXL_DMD';
   if (s.includes('dream art fusion') || s.includes('dream_art')) return 'Dream_Art_Fusion';
   if (s.includes('realisticstockphoto') || s.includes('realistic_stock')) return 'Realistic_Stock_Photo';
   if (s.includes('gemini')) return 'Gemini_API';
   const clean = String(modelName || '').replace(/\.safetensors$/i, '').replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/^_+|_+$/g, '');
-  return clean || 'Juggernaut_Ragnarok';
+  return clean || 'Juggernaut_XL';
 }
 
 // Üretimler galeriye düşmez: tam kalite yedek olarak gizli <çıktı>/.output klasöründe tutulur.
@@ -1010,7 +1011,8 @@ function classifyGalleryModel(relPath, mtimeMs, usageRecords) {
   if (low.startsWith('saydam_objeler/') || low.includes('saydam') || low.includes('arkaplansiz') || low.includes('arka_plan') || low.includes('transparent')) return 'Saydam Objeler';
   if (low.includes('flux.1-dev') || low.includes('flux_dev') || low.includes('flux-dev')) return 'FLUX.1-dev';
   if (low.includes('flux.1-schnell') || low.includes('flux_20_test') || low.includes('flux_')) return 'FLUX.1-schnell';
-  if (low.includes('ragnarok') || low.includes('juggernaut')) return 'Juggernaut Ragnarok';
+  if (low.includes('ragnarok')) return 'Juggernaut Ragnarok';
+  if (low.includes('juggernaut')) return 'Juggernaut XL';
   if (low.includes('dmd')) return 'SDXL DMD';
   if (low.includes('dream_art') || low.includes('dream art')) return 'Dream Art Fusion';
   if (low.includes('realistic_stock') || low.includes('realisticstock')) return 'Realistic Stock Photo';
@@ -1032,7 +1034,8 @@ function classifyGalleryModel(relPath, mtimeMs, usageRecords) {
     if (b.includes('is-net')) return 'Saydam Objeler';
     if (b.includes('flux.1-dev') || b.includes('flux-dev')) return 'FLUX.1-dev';
     if (b.includes('flux')) return 'FLUX.1-schnell';
-    if (b.includes('ragnarok') || b.includes('juggernaut')) return 'Juggernaut Ragnarok';
+    if (b.includes('ragnarok')) return 'Juggernaut Ragnarok';
+    if (b.includes('juggernaut')) return 'Juggernaut XL';
     if (b.includes('dmd')) return 'SDXL DMD';
     if (b.includes('dream art')) return 'Dream Art Fusion';
     if (b.includes('realisticstock')) return 'Realistic Stock Photo';

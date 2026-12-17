@@ -1,9 +1,59 @@
-# Photo AI
+<p align="center">
+  <img src="docs/tanitim/logo.svg" width="96" height="96" alt="Photo AI logosu">
+</p>
 
-Yerel ekran kartınızda **Fooocus** (SDXL; çevrimdışı, sınırsız, LoRA ve otomatik maskeleme destekli) ve **FaceFusion** (yüz bulma, yüz değiştirme) ile, isteğe bağlı olarak da Google Gemini **Nano Banana** API'siyle çalışan, katman tabanlı, koyu temalı fotoğraf düzenleyici.
-Elle düzenleme (taşıma, ölçekleme, döndürme, ayarlar, kement, fırça/silgi, şeffaf katman genişletme, tuval boyutu) **hiçbir motor veya anahtar olmadan** da çalışır.
+<h1 align="center">Photo AI</h1>
 
-![Editör](docs/ekran-goruntuleri/1-sag-tik-menusu.jpg)
+<p align="center">
+  <b>Kendi ekran kartında çalışan, katmanlı yapay zekâ fotoğraf stüdyosu.</b><br>
+  SDXL ile istemden görsel üret, katmanlarla düzenle, yüz değiştir, arka planı kaldır. Çevrimdışı, sınırsız, ücretsiz.
+</p>
+
+<p align="center">
+  <a href="https://github.com/SelmTalha/PhotoAI/releases/latest"><img alt="Son sürüm" src="https://img.shields.io/github/v/release/SelmTalha/PhotoAI?color=8b7cff&label=s%C3%BCr%C3%BCm"></a>
+  <img alt="Windows 10 / 11" src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-2b2d42">
+  <img alt="NVIDIA" src="https://img.shields.io/badge/GPU-NVIDIA-76b900">
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/lisans-MIT-ffcf6b"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/SelmTalha/PhotoAI/releases/latest"><b>⬇ Kurulum dosyasını indir</b></a> ·
+  <a href="https://selmtalha.github.io/photoai/"><b>Tanıtım sayfası</b></a> ·
+  <a href="#model-yöneticisi">Model Yöneticisi</a> ·
+  <a href="#özellikler">Tüm özellikler</a>
+</p>
+
+<p align="center">
+  <img src="docs/tanitim/ornekler.jpg" alt="Photo AI ile üretilmiş örnek görseller: sisli göl, kütüphane, neon yağmurlu cadde" width="100%">
+</p>
+
+> Bu sayfadaki tüm görseller ve kayıtlar Photo AI'ın kendisiyle, varsayılan Juggernaut XL modeliyle üretildi. Videolarda yalnızca bekleme süreleri hızlandırıldı.
+
+## Uygulamada
+
+| Üret | Düzenle |
+|---|---|
+| ![İstemden görsel üretimi: adımlar tuvalde canlı önizlenir](docs/tanitim/generate.gif) | ![Katman ayarları: pozlama, kontrast, doygunluk, sıcaklık](docs/tanitim/edit.gif) |
+| İstemi yaz, **Oluştur**'a bas; Fooocus her adımı tuvale çizer (gerçek hızın 12 katı). | Her katmanın kendi pozlama, kontrast, doygunluk ve sıcaklık ayarı var. |
+| **Yüz değiştir** | **Galeri** |
+| ![FaceFusion ile yüz bulma ve değiştirme, önce/sonra sürgüsü](docs/tanitim/faceswap.gif) | ![Modele göre düzenlenmiş galeri stüdyosu](docs/tanitim/gallery.gif) |
+| Yüzleri bul, kaynağı seç; sonuç önce/sonra sürgüsüyle gelir, orijinal katman değişmez. | Üretilen görseller modele göre klasörlenir; ara, favorile, tuvale geri al. |
+
+<p align="center">
+  <img src="docs/tanitim/once-sonra.jpg" alt="Yüz değiştirme önce ve sonra: üretilmiş bir portrede yalnızca yüz değişir" width="80%"><br>
+  <sub>Önce / sonra: iki portre de Photo AI ile üretildi, gerçek kişiler değil. Saç, kıyafet, ışık ve arka plan olduğu gibi kalır.</sub>
+</p>
+
+## Neler var?
+
+- **Yerel SDXL üretimi** (Fooocus): internet yok, sınır yok, istem başına ücret yok. Türkçe istem otomatik çevrilir.
+- **Kalite profilleri, LoRA stüdyosu, katmanlı üretim** (arka plan · gölge · özne ayrı katmanlar), şeffaf obje üretimi.
+- **Yapay zekâ araçları:** arka planı kaldır, nesneyi ayır, seçili alanı yeniden üret, nesneyi sil ve doldur, büyüt, tuvali genişlet.
+- **Yüz değiştirme** (FaceFusion 3.9): yüz bulma, değiştirme, iyileştirme; içerik güvenlik denetimi açık.
+- **Elle düzenleme:** taşı, ölçekle, döndür, kement, fırça, silgi, maske, renk ve ışık ayarları; motor ya da anahtar gerekmez.
+- **Galeri stüdyosu, görselden istem, `.pai` projeleri, kullanım/maliyet paneli, MCP sunucusu.**
+- **İsteğe bağlı Gemini** (kendi anahtarınla Nano Banana modelleri).
+- **Model Yöneticisi:** indir, sürükle-bırak ile içe aktar, güncelle, sorunları tek tıkla onar.
 
 ## Kurulum
 
@@ -93,6 +143,8 @@ Ayarlar penceresinden şu modellere geçebilir ya da özel bir model kimliği ya
 - **Çıktı boyutu:** 1K, 2K, 4K veya 8K. Boyut büyüdükçe maliyet artar.
 
 ## Özellikler
+
+![Editör: sağ tık menüsü](docs/ekran-goruntuleri/1-sag-tik-menusu.jpg)
 
 ### Katmanlar
 - Ekle (dosya, sürükle-bırak veya **Ctrl+V**), boş katman, çoğalt, sil.

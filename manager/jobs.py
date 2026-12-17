@@ -30,6 +30,11 @@ class JobError(RuntimeError):
     pass
 
 
+# Günlüklerde (ekranda ve dosyada) kullanıcı adı görünmesin: kullanıcı klasörü %USERPROFILE% olarak yazılır.
+_HOME = os.path.expanduser("~")
+_HOME_RE = re.compile(re.escape(_HOME), re.IGNORECASE) if _HOME and _HOME != "~" else None
+
+
 class Ctx:
     """Bir işin dış dünyayla konuştuğu tek nesne (GUI'de sinyallere, konsolda print'e bağlanır)."""
 
@@ -44,7 +49,7 @@ class Ctx:
         self._lock = threading.Lock()
 
     def log(self, msg: str) -> None:
-        line = msg.rstrip()
+        line = _HOME_RE.sub("%USERPROFILE%", msg.rstrip()) if _HOME_RE else msg.rstrip()
         self._log(line)
         if self._logfile:
             with self._lock:

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Photo AI logosu">
+  <defs>
+    <linearGradient id="pa-g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8b7cff"/>
+      <stop offset="1" stop-color="#ffcf6b"/>
+    </linearGradient>
+    <radialGradient id="pa-shine" cx=".32" cy=".28" r=".5">
+      <stop offset="0" stop-color="#fff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pa-sweep" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="pa-clip"><circle cx="60" cy="60" r="56"/></clipPath>
+  </defs>
+  <style>
+    .ring { transform-origin: 60px 60px; animation: pa-spin 14s linear infinite; }
+    .iris { transform-origin: 60px 60px; animation: pa-iris 4.8s cubic-bezier(.5,0,.2,1) infinite; }
+    .pupil { transform-origin: 60px 60px; animation: pa-pupil 4.8s cubic-bezier(.5,0,.2,1) infinite; }
+    .sweep { animation: pa-sweep 4.8s ease-in-out infinite; }
+    @keyframes pa-spin { to { transform: rotate(360deg); } }
+    @keyframes pa-iris { 0%, 100% { transform: scale(1); } 45% { transform: scale(.86); } 55% { transform: scale(.86); } }
+    @keyframes pa-pupil { 0%, 100% { transform: scale(1); } 45%, 55% { transform: scale(1.35); } }
+    @keyframes pa-sweep { 0%, 30% { transform: translateX(-140px) skewX(-20deg); } 70%, 100% { transform: translateX(160px) skewX(-20deg); } }
+    @media (prefers-reduced-motion: reduce) { .ring, .iris, .pupil, .sweep { animation: none; } }
+  </style>
+  <g class="ring">
+    <circle cx="60" cy="60" r="56" fill="url(#pa-g)"/>
+  </g>
+  <g clip-path="url(#pa-clip)">
+    <rect class="sweep" x="0" y="-10" width="38" height="140" fill="url(#pa-sweep)"/>
+  </g>
+  <circle class="iris" cx="60" cy="60" r="28" fill="#18181e"/>
+  <circle class="pupil" cx="60" cy="60" r="11.2" fill="#fff"/>
+  <circle cx="60" cy="60" r="56" fill="url(#pa-shine)"/>
+</svg>
