@@ -1735,3 +1735,19 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea
 .face-result-body { align-items: flex-start; }
 .face-compare { max-height: none; }
 .face-compare img { width: auto; height: auto; max-width: min(820px, calc(94vw - 200px)); max-height: 64vh; }
+
+/* Hakkında ve telif */
+.statusbar .copyright { color: var(--muted); opacity: .75; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; white-space: nowrap; }
+.statusbar .copyright:hover { opacity: 1; color: var(--text, #e8e8ea); text-decoration: underline; }
+.modal:has(.about) { width: min(580px, 94vw); }
+.about { display: grid; gap: 14px; line-height: 1.6; font-size: 13px; padding: 8px 22px 22px; }
+.about-head { display: flex; align-items: center; gap: 14px; }
+.about-head h3 { margin: 0; font-size: 18px; }
+.about-head p { margin: 2px 0 0; }
+.about-ver { font-size: 12px; font-weight: 500; opacity: .6; margin-left: 4px; }
+.about p { margin: 0; }
+.about-meta { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; padding: 12px 14px; border-radius: 10px; background: rgba(255,255,255,.03); border: 1px solid var(--line); }
+.about-meta dt { opacity: .6; } .about-meta dd { margin: 0; }
+.about-meta a { color: #a99bff; }
+.about-copy { font-size: 12px; opacity: .7; }
+.about .modal-actions { display: flex; justify-content: flex-end; }

@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QC
                                QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QRadioButton, QScrollArea,
                                QSizePolicy, QStackedWidget, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
-from . import APP_NAME, __version__
+from . import APP_NAME, COPYRIGHT, __version__
 from . import catalog as cat
 from . import components as comp
 from . import doctor
@@ -212,6 +212,20 @@ def dir_size(p: Path) -> int:
     return total
 
 
+def show_about(parent: QWidget | None = None) -> None:
+    """Uygulamanın ne yaptığını, sürümünü ve geliştiricisini gösterir."""
+    QMessageBox.about(parent, "Photo AI hakkında", f"""
+<h3 style="margin:0">Photo AI · Model Yöneticisi <span style="font-weight:400;color:#8b8d98">v{__version__}</span></h3>
+<p><b>Photo AI</b>, görselleri kendi ekran kartınızda üreten ve düzenleyen katman tabanlı bir fotoğraf düzenleyicidir:
+Fooocus (SDXL) ile istemden görsel üretimi, FaceFusion ile yüz değiştirme, arka plan kaldırma ve elle düzenleme araçları.</p>
+<p><b>Model Yöneticisi</b> bileşenleri ve modelleri resmi kaynaklarından indirir, kendi dosyalarınızı içe aktarır,
+denenmiş güncellemeleri kurar ve eksik ya da bozuk dosyaları tek tıkla onarır.</p>
+<p>Geliştirici: <b>Selim Talha Çağlar</b><br>
+Kaynak kod: <a href="https://github.com/SelmTalha/PhotoAI">github.com/SelmTalha/PhotoAI</a><br>
+Lisans: MIT (indirilen bileşenler kendi lisanslarıyla gelir)</p>
+<p style="color:#8b8d98">{COPYRIGHT}. Tüm hakları saklıdır.</p>""")
+
+
 # ====================================================================== ana pencere
 class MainWindow(QMainWindow):
     def __init__(self, layout: Layout, start_tab: str = "overview"):
@@ -293,6 +307,9 @@ class MainWindow(QMainWindow):
         foot.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.foot = foot
         sl.addWidget(foot)
+        about = button(COPYRIGHT, "link", lambda: show_about(self), "Photo AI hakkında")
+        about.setCursor(Qt.CursorShape.PointingHandCursor)
+        sl.addWidget(about, 0, Qt.AlignmentFlag.AlignHCenter)
         main.addWidget(side)
         main.addWidget(self.stack, 1)
 
@@ -1156,6 +1173,7 @@ class SetupWindow(QMainWindow):
         foot = QHBoxLayout()
         self.logfile = layout.logs / f"kurulum-{time.strftime('%Y%m%d-%H%M%S')}.log"
         foot.addWidget(button("Günlük dosyası", "link", lambda: open_folder(layout.logs)))
+        foot.addWidget(button(COPYRIGHT, "link", lambda: show_about(self), "Photo AI hakkında"))
         foot.addStretch(1)
         self.cancel_btn = button("İptal", "", self.cancel)
         self.pause_btn = button("Durdur", "", self.toggle_pause)

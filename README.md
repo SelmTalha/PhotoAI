@@ -23,6 +23,8 @@
   <a href="#özellikler">Tüm özellikler</a>
 </p>
 
+<p align="center"><sub>Geliştiren: <b>Selim Talha Çağlar</b> · © 2026</sub></p>
+
 <p align="center">
   <img src="docs/tanitim/ornekler.jpg" alt="Photo AI ile üretilmiş örnek görseller: sisli göl, kütüphane, neon yağmurlu cadde" width="100%">
 </p>
@@ -220,3 +222,7 @@ Sol araç çubuğundaki yüz simgesi: görseldeki yüzleri bulur ve soldan sağa
 ## Lisans
 
 Photo AI'ın kendi kodu [MIT](LICENSE) lisanslıdır. Kurulumun indirdiği bileşenler kendi lisanslarıyla gelir: Fooocus (GPL-3.0), FaceFusion ([kendi lisansı](https://github.com/facefusion/facefusion/blob/master/LICENSE.md)), modeller (her birinin model kartındaki lisans), Node.js, Python, FFmpeg (LGPL), 7-Zip.
+
+---
+
+<p align="center"><sub>© 2026 <b>Selim Talha Çağlar</b> · Photo AI · <a href="LICENSE">MIT Lisansı</a> · <a href="https://selmtalha.github.io/photoai/">selmtalha.github.io/photoai</a></sub></p>

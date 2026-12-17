@@ -4,7 +4,7 @@ import type { BatchPreviewItem, BatchStrip, LivePreview, VariantsBar, View } fro
 import LayersPanel from './components/LayersPanel';
 import PropertiesPanel from './components/PropertiesPanel';
 import AIPanel from './components/AIPanel';
-import { ApplyChoiceModal, ContextMenu, ExpandModal, ImageToPromptModal, Modal, LocalSettingsModal, PreGenModal, RegenObjectModal, SettingsModal, ShutdownModal, UsageModal } from './components/Modals';
+import { AboutModal, APP_COPYRIGHT, ApplyChoiceModal, ContextMenu, ExpandModal, ImageToPromptModal, Modal, LocalSettingsModal, PreGenModal, RegenObjectModal, SettingsModal, ShutdownModal, UsageModal } from './components/Modals';
 import type { ApplyDescribedPayload, ExpandOptions, MenuItem, RegenObjectOptions } from './components/Modals';
 import GalleryModal from './components/GalleryModal';
 import StatsModal from './components/StatsModal';
@@ -86,6 +86,7 @@ export default function App() {
   const [itpInitialImg, setItpInitialImg] = useState<{ url: string; name: string } | null>(null);
   const [showGallery, setShowGallery] = useState(false);
   const [showStats, setShowStats] = useState(false);
+  const [showAbout, setShowAbout] = useState(false);
   // Kapatılmak istenen ama kaydedilmemiş değişikliği olan çalışma alanı
   const [closeAskId, setCloseAskId] = useState<string | null>(null);
   const [recentProjects, setRecentProjects] = useState<RecentProject[]>([]);
@@ -1983,6 +1984,7 @@ export default function App() {
         { label: 'Fırça boyutu', shortcut: '[ ve ]' },
         { label: 'Tuvali kaydır', shortcut: 'Boşluk' },
         { sep: true },
+        { label: 'Photo AI hakkında…', hint: 'Uygulamanın ne yaptığı, sürümü ve geliştiricisi', onClick: () => setShowAbout(true) },
         { label: 'Proje dosyaları (.pai) hakkında', hint: '.pai bir ZIP arşividir: project.json + her katman ayrı PNG', onClick: () => notify('.pai proje dosyası: tüm katmanlar, konumları, görünürlükleri ve tuval boyutu tek dosyada. Çift tıklayınca Photo AI’da açılır (kurulum için “Photo AI Kurulum.bat”).') },
       ],
     },
@@ -2434,6 +2436,7 @@ export default function App() {
               : 'Gemini çalışıyor…'}
           </span>
         )}
+        <button type="button" className="copyright" title="Photo AI hakkında" onClick={() => setShowAbout(true)}>{APP_COPYRIGHT}</button>
       </footer>
 
       <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { onFiles([...(e.target.files || [])]); e.target.value = ''; }} />
@@ -2512,6 +2515,7 @@ export default function App() {
           </Modal>
         );
       })()}
+      {showAbout && <AboutModal onClose={() => setShowAbout(false)} />}
       {showStats && <StatsModal onClose={() => setShowStats(false)} onNotify={notify} />}
       {showGallery && (
         <GalleryModal

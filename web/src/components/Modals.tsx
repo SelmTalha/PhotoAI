@@ -27,6 +27,44 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
   );
 }
 
+// ---------------- Hakkında ----------------
+export const APP_VERSION = '1.0.0';
+export const APP_COPYRIGHT = '© 2026 Selim Talha Çağlar';
+
+export function AboutModal({ onClose }: { onClose: () => void }) {
+  return (
+    <Modal title="Photo AI hakkında" onClose={onClose}>
+      <div className="about">
+        <div className="about-head">
+          <img src="/favicon.svg" alt="" width={56} height={56} />
+          <div>
+            <h3>Photo AI <span className="about-ver">v{APP_VERSION}</span></h3>
+            <p className="muted">Katmanlı yapay zekâ fotoğraf stüdyosu</p>
+          </div>
+        </div>
+        <p>
+          Photo AI, görselleri kendi ekran kartınızda üreten ve düzenleyen katman tabanlı bir fotoğraf düzenleyicidir.
+          Fooocus (SDXL) ile istemden görsel üretir, FaceFusion ile yüz bulur ve değiştirir; arka plan kaldırma, nesne ayırma,
+          seçili alanı yeniden üretme, büyütme gibi yapay zekâ araçlarının yanında taşıma, kement, fırça, maske ve renk ayarları gibi
+          elle düzenleme araçları da sunar. İsteğe bağlı olarak kendi anahtarınızla Google Gemini modelleri de kullanılabilir.
+        </p>
+        <p className="muted">
+          Modeller ve motorlar resmi kaynaklarından indirilir; görselleriniz, projeleriniz ve ayarlarınız yalnızca bu bilgisayarda kalır.
+          Modelleri indirmek, içe aktarmak ve onarmak için masaüstündeki <b>PhotoAI Model Yöneticisi</b>'ni kullanın.
+        </p>
+        <dl className="about-meta">
+          <dt>Geliştirici</dt><dd>Selim Talha Çağlar</dd>
+          <dt>Lisans</dt><dd>MIT (Photo AI kodu) · indirilen bileşenler kendi lisanslarıyla</dd>
+          <dt>Kaynak kod</dt><dd><a href="https://github.com/SelmTalha/PhotoAI" target="_blank" rel="noreferrer">github.com/SelmTalha/PhotoAI</a></dd>
+          <dt>Tanıtım</dt><dd><a href="https://selmtalha.github.io/photoai/" target="_blank" rel="noreferrer">selmtalha.github.io/photoai</a></dd>
+        </dl>
+        <p className="about-copy">{APP_COPYRIGHT}. Tüm hakları saklıdır.</p>
+        <div className="modal-actions"><button className="btn primary" onClick={onClose}>Tamam</button></div>
+      </div>
+    </Modal>
+  );
+}
+
 // ---------------- Sonucu nasıl uygula? ----------------
 export function ApplyChoiceModal({ title, detail, onPick }: { title: string; detail: string; onPick: (m: 'direct' | 'layer' | null) => void }) {
   return (
