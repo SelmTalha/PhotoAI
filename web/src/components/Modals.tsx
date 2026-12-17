@@ -58,7 +58,7 @@ export function AboutModal({ onClose }: { onClose: () => void }) {
           <dt>Kaynak kod</dt><dd><a href="https://github.com/SelmTalha/PhotoAI" target="_blank" rel="noreferrer">github.com/SelmTalha/PhotoAI</a></dd>
           <dt>Tanıtım</dt><dd><a href="https://selmtalha.github.io/photoai/" target="_blank" rel="noreferrer">selmtalha.github.io/photoai</a></dd>
         </dl>
-        <p className="about-copy">{APP_COPYRIGHT}. Tüm hakları saklıdır.</p>
+        <p className="about-copy">{APP_COPYRIGHT}. Açık kaynak; MIT Lisansı ile dağıtılır.</p>
         <div className="modal-actions"><button className="btn primary" onClick={onClose}>Tamam</button></div>
       </div>
     </Modal>

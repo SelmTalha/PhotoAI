@@ -223,7 +223,7 @@ denenmiş güncellemeleri kurar ve eksik ya da bozuk dosyaları tek tıkla onar�
 <p>Geliştirici: <b>Selim Talha Çağlar</b><br>
 Kaynak kod: <a href="https://github.com/SelmTalha/PhotoAI">github.com/SelmTalha/PhotoAI</a><br>
 Lisans: MIT (indirilen bileşenler kendi lisanslarıyla gelir)</p>
-<p style="color:#8b8d98">{COPYRIGHT}. Tüm hakları saklıdır.</p>""")
+<p style="color:#8b8d98">{COPYRIGHT}. Açık kaynak; MIT Lisansı ile dağıtılır.</p>""")
 
 
 # ====================================================================== ana pencere
