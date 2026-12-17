@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import json
 import os
 import shutil
 import subprocess
@@ -131,6 +132,8 @@ def main(argv: list[str]) -> int:
     DIST.mkdir(parents=True)
     server = DIST / "server"
     copy_tree(ROOT / "server", server, ("*.mjs", "*.py", "package.json", "package-lock.json"))
+    # Uygulama içi güncelleme denetimi kurulu sürümü buradan okur
+    (server / "version.json").write_text(json.dumps({"version": version()}), encoding="utf-8")
     run([npm(), "ci", "--omit=dev", "--no-audit", "--no-fund"], cwd=server)
     shutil.copytree(web / "dist", DIST / "web" / "dist")
     shutil.copytree(ROOT / "assets", DIST / "assets")

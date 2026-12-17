@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Config, DescribeImageResult, EngineMode, LocalGenSettings, LocalLora, LocalStatus, LoraComboPreset, SavedLoraPreset, SavedPreset, Usage } from '../api';
-import { FLUX_CHECKPOINT_ID, FLUX_DEV_CHECKPOINT_ID, FLUX_LORA_COMBOS, OP_LABEL, api, computeLoraDistortion, computeStackDistortion, estimateLayerSec, evaluateSettingsImpact, fmtDuration, fmtNum, fmtUsd, getDefaultPerfForModel, getModelCombos, getModelKey, getModelPerfList, getModelShortLabel, isDmdModel, isFluxDevModel, isFluxModel, normalizePerfForModel } from '../api';
+import type { AppUpdateInfo, AppUpdateJob, Config, DescribeImageResult, EngineMode, LocalGenSettings, LocalLora, LocalStatus, LoraComboPreset, SavedLoraPreset, SavedPreset, Usage } from '../api';
+import { FLUX_CHECKPOINT_ID, FLUX_DEV_CHECKPOINT_ID, FLUX_LORA_COMBOS, OP_LABEL, UPDATE_CHECK_KEY, api, computeLoraDistortion, computeStackDistortion, estimateLayerSec, evaluateSettingsImpact, fmtDuration, fmtNum, fmtUsd, getDefaultPerfForModel, getModelCombos, getModelKey, getModelPerfList, getModelShortLabel, isDmdModel, isFluxDevModel, isFluxModel, normalizePerfForModel } from '../api';
 import type { ExpandPad } from '../imaging';
 import { IClose, IFolder, IPlus, ITrash } from './Icons';
 import PrettySelect from './PrettySelect';
@@ -28,7 +28,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
 }
 
 // ---------------- Hakkında ----------------
-export const APP_VERSION = '1.0.1';
+export const APP_VERSION = '1.0.2';
 export const APP_COPYRIGHT = '© 2026 Selim Talha Çağlar';
 
 export function AboutModal({ onClose }: { onClose: () => void }) {
@@ -60,6 +60,106 @@ export function AboutModal({ onClose }: { onClose: () => void }) {
         </dl>
         <p className="about-copy">{APP_COPYRIGHT}. Açık kaynak; MIT Lisansı ile dağıtılır.</p>
         <div className="modal-actions"><button className="btn primary" onClick={onClose}>Tamam</button></div>
+      </div>
+    </Modal>
+  );
+}
+
+// ---------------- Güncellemeler ----------------
+function ReleaseNotes({ text }: { text: string }) {
+  const inline = (s: string) => s.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) =>
+    part.startsWith('**') ? <b key={i}>{part.slice(2, -2)}</b> : part.startsWith('`') ? <code key={i}>{part.slice(1, -1)}</code> : part);
+  return (
+    <div className="upd-notes">
+      {text.split(/\r?\n/).map((line, i) => {
+        const t = line.trim();
+        if (!t) return null;
+        if (t.startsWith('#')) return <h4 key={i}>{inline(t.replace(/^#+\s*/, ''))}</h4>;
+        if (/^[-*]\s/.test(t)) return <p key={i} className="li">{inline(t.slice(2))}</p>;
+        return <p key={i}>{inline(t)}</p>;
+      })}
+    </div>
+  );
+}
+
+export function UpdateModal({ onClose, initial, onInfo }: { onClose: () => void; initial: AppUpdateInfo | null; onInfo: (i: AppUpdateInfo) => void }) {
+  const [info, setInfo] = useState<AppUpdateInfo | null>(initial);
+  const [checking, setChecking] = useState(false);
+  const [job, setJob] = useState<AppUpdateJob | null>(initial?.job && initial.job.state !== 'idle' ? initial.job : null);
+  const [err, setErr] = useState('');
+  const [auto, setAuto] = useState(() => localStorage.getItem(UPDATE_CHECK_KEY) !== '0');
+
+  const checkNow = async () => {
+    setChecking(true); setErr('');
+    try { const i = await api.appUpdate(true); setInfo(i); onInfo(i); if (!i.ok) setErr(i.error || 'Denetlenemedi.'); }
+    catch (e) { setErr((e as Error).message); }
+    finally { setChecking(false); }
+  };
+  useEffect(() => { checkNow(); /* pencere açılınca bir kez taze bilgi al */ }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // İndirme/kurulum sürerken ilerlemeyi izle; kurulum başlayınca sunucu kapanır, bu beklenen bir durum.
+  useEffect(() => {
+    if (!job || (job.state !== 'downloading' && job.state !== 'installing')) return;
+    const t = setInterval(async () => {
+      try { setJob(await api.appUpdateStatus()); } catch { setJob((j) => (j ? { ...j, state: 'installing' } : j)); }
+    }, 600);
+    return () => clearInterval(t);
+  }, [job?.state]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const install = async () => {
+    setErr('');
+    try { const r = await api.appUpdateInstall(); setJob(r.job); }
+    catch (e) { setErr((e as Error).message); }
+  };
+  const mb = (n: number) => (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
+  const busy = job?.state === 'downloading' || job?.state === 'installing';
+  const date = info?.publishedAt ? new Date(info.publishedAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+
+  return (
+    <Modal title="Güncellemeler" onClose={busy ? () => {} : onClose}>
+      <div className="upd">
+        <div className="upd-versions">
+          <div><span>Kurulu sürüm</span><b>v{info?.current || '…'}</b></div>
+          <div className="upd-arrow">→</div>
+          <div><span>GitHub'daki son sürüm</span><b>{info?.latest ? 'v' + info.latest : checking ? 'denetleniyor…' : '—'}</b></div>
+        </div>
+
+        {err && <p className="upd-msg err">{err}</p>}
+        {!err && info?.ok && !info.newer && !busy && <p className="upd-msg ok">Photo AI güncel. Yeni bir sürüm yayınlandığında burada görünecek.</p>}
+        {!err && info?.ok && info.newer && !busy && (
+          <p className="upd-msg new">Yeni sürüm hazır: <b>{info.name}</b>{date && <> · {date}</>}{info.asset && <> · {mb(info.asset.size)}</>}</p>
+        )}
+
+        {job?.state === 'downloading' && (
+          <div className="upd-progress">
+            <div className="upd-bar"><i style={{ width: job.pct + '%' }} /></div>
+            <span>İndiriliyor… %{job.pct} · {mb(job.received)}{job.total ? ' / ' + mb(job.total) : ''}</span>
+          </div>
+        )}
+        {job?.state === 'installing' && (
+          <p className="upd-msg new">Doğrulandı, kuruluyor. Photo AI birazdan kapanacak; kurulum bitince kendiliğinden yeniden açılır. Modelleriniz ve ayarlarınız korunur.</p>
+        )}
+        {job?.state === 'error' && <p className="upd-msg err">{job.error}</p>}
+
+        {info?.ok && info.newer && info.notes && !busy && <ReleaseNotes text={info.notes} />}
+
+        {info && !info.installed && (
+          <p className="upd-msg muted">Bu bir geliştirme kopyası; buradan kendini güncellemez. Kurulmuş Photo AI'da bu düğme güncellemeyi indirip kurar.</p>
+        )}
+
+        <label className="upd-auto">
+          <input type="checkbox" checked={auto} onChange={(e) => { setAuto(e.target.checked); localStorage.setItem(UPDATE_CHECK_KEY, e.target.checked ? '1' : '0'); }} />
+          Her açılışta yeni sürümü denetle
+        </label>
+
+        <div className="modal-actions upd-actions">
+          {info?.url && <a className="btn" href={info.url} target="_blank" rel="noreferrer">GitHub'da aç</a>}
+          <span className="grow" />
+          <button className="btn" onClick={checkNow} disabled={checking || busy}>{checking ? 'Denetleniyor…' : 'Şimdi denetle'}</button>
+          {info?.newer && info.installed && info.asset && (
+            <button className="btn primary" onClick={install} disabled={busy}>{busy ? 'Güncelleniyor…' : `v${info.latest} sürümüne güncelle`}</button>
+          )}
+        </div>
       </div>
     </Modal>
   );

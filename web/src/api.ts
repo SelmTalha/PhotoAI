@@ -1259,7 +1259,18 @@ async function j<T>(r: Response): Promise<T> {
   return data as T;
 }
 
+export interface AppUpdateJob { state: 'idle' | 'downloading' | 'installing' | 'error'; pct: number; received: number; total: number; error: string; version: string }
+export interface AppUpdateInfo {
+  ok: boolean; error?: string; current: string; latest?: string; newer?: boolean; installed: boolean;
+  name?: string; notes?: string; publishedAt?: string | null; url?: string;
+  asset?: { name: string; size: number; url: string; sha256: string } | null; job: AppUpdateJob;
+}
+export const UPDATE_CHECK_KEY = 'pai.updateCheckOnStart';
+
 export const api = {
+  appUpdate: (force = false) => fetch('/api/app-update' + (force ? '?force=1' : '')).then((r) => j<AppUpdateInfo>(r)),
+  appUpdateStatus: () => fetch('/api/app-update/status').then((r) => j<AppUpdateJob>(r)),
+  appUpdateInstall: () => fetch('/api/app-update/install', { method: 'POST' }).then((r) => j<{ ok: boolean; job: AppUpdateJob }>(r)),
   config: () => fetch('/api/config').then((r) => j<Config>(r)),
   saveSettings: (body: Record<string, unknown>) =>
     fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => j<Config>(r)),

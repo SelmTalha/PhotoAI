@@ -4,7 +4,7 @@ import type { BatchPreviewItem, BatchStrip, LivePreview, VariantsBar, View } fro
 import LayersPanel from './components/LayersPanel';
 import PropertiesPanel from './components/PropertiesPanel';
 import AIPanel from './components/AIPanel';
-import { AboutModal, APP_COPYRIGHT, ApplyChoiceModal, ContextMenu, ExpandModal, ImageToPromptModal, Modal, LocalSettingsModal, PreGenModal, RegenObjectModal, SettingsModal, ShutdownModal, UsageModal } from './components/Modals';
+import { AboutModal, APP_COPYRIGHT, ApplyChoiceModal, UpdateModal, ContextMenu, ExpandModal, ImageToPromptModal, Modal, LocalSettingsModal, PreGenModal, RegenObjectModal, SettingsModal, ShutdownModal, UsageModal } from './components/Modals';
 import type { ApplyDescribedPayload, ExpandOptions, MenuItem, RegenObjectOptions } from './components/Modals';
 import GalleryModal from './components/GalleryModal';
 import StatsModal from './components/StatsModal';
@@ -30,8 +30,8 @@ import {
   maskHasPixels, maskStateToDocBwBase64, placeExpanded, placeOver, polygonOnLayer, polygonToMaskCanvas,
   prepareExpandCanvas, prepareLocalExpand, processed, trimCanvas,
 } from './imaging';
-import { DEFAULT_LOCAL_SETTINGS, FLUX_CHECKPOINT_ID, api, fmtNum, fmtUsd, getDefaultPerfForModel, getModelShortLabel, isFluxModel, translatePreservingEmbeddings } from './api';
-import type { AiOp, AiResult, Config, EngineMode, ProjectFile, RecentProject, StoredLayer, LocalGenSettings, LocalLora, LocalStatus, LoraComboPreset, SavedLoraPreset, SavedPreset, UsageRecord } from './api';
+import { DEFAULT_LOCAL_SETTINGS, FLUX_CHECKPOINT_ID, UPDATE_CHECK_KEY, api, fmtNum, fmtUsd, getDefaultPerfForModel, getModelShortLabel, isFluxModel, translatePreservingEmbeddings } from './api';
+import type { AiOp, AiResult, AppUpdateInfo, Config, EngineMode, ProjectFile, RecentProject, StoredLayer, LocalGenSettings, LocalLora, LocalStatus, LoraComboPreset, SavedLoraPreset, SavedPreset, UsageRecord } from './api';
 
 const TOOLS: { id: Tool; label: string; key: string; Icon: (p: { size?: number }) => React.ReactElement }[] = [
   { id: 'move', label: 'Taşı / Dönüştür', key: 'V', Icon: IMove },
@@ -87,6 +87,8 @@ export default function App() {
   const [showGallery, setShowGallery] = useState(false);
   const [showStats, setShowStats] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
+  const [showUpdate, setShowUpdate] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<AppUpdateInfo | null>(null);
   // Kapatılmak istenen ama kaydedilmemiş değişikliği olan çalışma alanı
   const [closeAskId, setCloseAskId] = useState<string | null>(null);
   const [recentProjects, setRecentProjects] = useState<RecentProject[]>([]);
@@ -195,6 +197,18 @@ export default function App() {
     window.clearTimeout((notify as unknown as { t?: number }).t);
     (notify as unknown as { t?: number }).t = window.setTimeout(() => setToast(null), err ? 7000 : 3500);
   }, []);
+
+  // Açılışta bir kez: GitHub'da yeni Photo AI sürümü var mı? (Güncellemeler penceresinden kapatılabilir)
+  useEffect(() => {
+    if (localStorage.getItem(UPDATE_CHECK_KEY) === '0') return;
+    const t = setTimeout(() => {
+      api.appUpdate().then((i) => {
+        setUpdateInfo(i);
+        if (i.ok && i.newer) notify(`Yeni Photo AI sürümü var: v${i.latest}. Sağ üstteki “Güncelleme var” düğmesinden kurabilirsiniz.`);
+      }).catch(() => {});
+    }, 2500);
+    return () => clearTimeout(t);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const refreshTotals = useCallback(() => {
     api.usage().then((u) => {
@@ -1984,6 +1998,7 @@ export default function App() {
         { label: 'Fırça boyutu', shortcut: '[ ve ]' },
         { label: 'Tuvali kaydır', shortcut: 'Boşluk' },
         { sep: true },
+        { label: 'Güncelleştirmeleri denetle…', hint: 'GitHub\'da yeni Photo AI sürümü var mı bak; varsa buradan kur', onClick: () => setShowUpdate(true) },
         { label: 'Photo AI hakkında…', hint: 'Uygulamanın ne yaptığı, sürümü ve geliştiricisi', onClick: () => setShowAbout(true) },
         { label: 'Proje dosyaları (.pai) hakkında', hint: '.pai bir ZIP arşividir: project.json + her katman ayrı PNG', onClick: () => notify('.pai proje dosyası: tüm katmanlar, konumları, görünürlükleri ve tuval boyutu tek dosyada. Çift tıklayınca Photo AI’da açılır (kurulum için “Photo AI Kurulum.bat”).') },
       ],
@@ -2182,6 +2197,11 @@ export default function App() {
               </>
             )}
           </button>
+          {updateInfo?.newer && (
+            <button className="top-update-btn" onClick={() => setShowUpdate(true)} title="Yeni Photo AI sürümünü görüntüle ve kur">
+              <span className="dot" /> Güncelleme var · v{updateInfo.latest}
+            </button>
+          )}
           <button className="icon-btn" title="Ayarlar" onClick={() => setShowSettings(true)}><IGear /></button>
           <button className="top-export-btn" onClick={exportToLocation} title="Görseli istediğiniz konuma PNG, JPEG veya WEBP olarak dışa aktarın"><IDownload size={14} /> Dışa aktar</button>
           <button className="icon-btn danger" title="Photo AI ve yerel GPU motorunu kapat (Ctrl+Q)" onClick={() => setShowShutdown(true)}><IPower /></button>
@@ -2516,6 +2536,7 @@ export default function App() {
         );
       })()}
       {showAbout && <AboutModal onClose={() => setShowAbout(false)} />}
+      {showUpdate && <UpdateModal initial={updateInfo} onInfo={setUpdateInfo} onClose={() => setShowUpdate(false)} />}
       {showStats && <StatsModal onClose={() => setShowStats(false)} onNotify={notify} />}
       {showGallery && (
         <GalleryModal

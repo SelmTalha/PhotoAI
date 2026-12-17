@@ -1,4 +1,5 @@
 // Photo AI — HTTP arka ucu. Yerel Fooocus GPU motoru + Gemini API + Resimler\PhotoAI otomatik kayıt.
+import { registerAppUpdate } from './app_update.mjs';
 import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -130,19 +131,25 @@ app.post('/api/open-flux-loras', (_req, res) => {
 });
 
 // Uygulamadan tam çıkış: yerel GPU motoru, gizli simge tepsisi ve sunucuyu anında ve temiz kapat
-app.post('/api/shutdown', (_req, res) => {
+function shutdownAll() {
   try {
     fs.mkdirSync(path.dirname(SHUTDOWN_FLAG), { recursive: true });
     fs.writeFileSync(SHUTDOWN_FLAG, String(Date.now()));
     fs.rmSync(CLOSE_PROMPT_FLAG, { force: true });
   } catch {}
-  res.json({ ok: true });
   setTimeout(() => {
     try { stopFluxEngine(); } catch {}
     try { stopLocalEngine(); } catch {}
     setTimeout(() => process.exit(0), 220);
   }, 80);
+}
+app.post('/api/shutdown', (_req, res) => {
+  res.json({ ok: true });
+  shutdownAll();
 });
+
+// Photo AI güncellemeleri (GitHub sürümleri)
+registerAppUpdate(app, { root: ROOT, shutdown: shutdownAll });
 
 // ---------- Photo AI projeleri (.pai): kaydet, aç, son açılanlar, çift tıklama ----------
 const pendingProjectOpens = [];
