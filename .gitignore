@@ -1,0 +1,62 @@
+# ---------------------------------------------------------------------------
+# Photo AI deposu yalnızca kaynak kodunu içerir.
+# Modeller, motorlar, çalışma zamanları ve kullanıcı verisi asla depoya girmez:
+# hepsi kurulumda ya da Model Yöneticisi'nden resmi kaynaklarından indirilir.
+# ---------------------------------------------------------------------------
+
+# Modeller ve model dosyaları (nerede olursa olsun)
+models/
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.gguf
+*.onnx
+*.patch
+*.sft
+*.hash
+*.part
+
+# İndirilen motorlar ve çalışma zamanları
+engines/
+Fooocus/
+Fooocus_win64/
+facefusion/
+flux_venv/
+venv/
+.venv/
+runtime/
+.indirilenler/
+*.7z
+*.nupkg
+
+# Kullanıcı verisi: ayarlar, anahtarlar, geçmiş, oturum, çıktılar, projeler
+.env
+server/data/
+output/
+outputs/
+.output/
+imported/
+Katmanlar/
+logs/
+*.log
+*.pai
+
+# Bağımlılıklar ve derleme çıktıları
+node_modules/
+web/dist/
+dist/
+build/
+release/
+packaging/installer-art/
+assets/modelmanager.ico
+__pycache__/
+*.pyc
+
+# Yerel araç ayarları
+.claude/
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
