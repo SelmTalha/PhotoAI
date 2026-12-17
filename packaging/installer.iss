@@ -6,7 +6,7 @@
 
 #define AppName "Photo AI"
 #ifndef AppVersion
-  #define AppVersion "1.0.2"
+  #define AppVersion "1.0.0"
 #endif
 #define AppPublisher "Selim Talha Çağlar"
 #define AppURL "https://github.com/SelmTalha/PhotoAI"

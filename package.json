@@ -1,6 +1,6 @@
 {
   "name": "photo-ai",
-  "version": "1.0.2",
+  "version": "1.0.0",
   "description": "",
   "scripts": {
     "setup": "npm install && npm --prefix web install && npm --prefix server install",

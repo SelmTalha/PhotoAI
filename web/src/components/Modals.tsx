@@ -28,7 +28,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
 }
 
 // ---------------- Hakkında ----------------
-export const APP_VERSION = '1.0.2';
+export const APP_VERSION = '1.0.0';
 export const APP_COPYRIGHT = '© 2026 Selim Talha Çağlar';
 
 export function AboutModal({ onClose }: { onClose: () => void }) {
