@@ -747,6 +747,14 @@ def build_task(req: dict) -> worker.AsyncTask:
     task.save_metadata_to_images = False
     task.metadata_scheme = MetadataScheme.FOOOCUS
     task.cn_tasks = {x: [] for x in flags.ip_list}
+    # Kompozisyon kılavuzu (Görselden İstem): yalnızca kaba biçim/derinlik (CPDS) ilk adımlarda yön verir,
+    # sonrası istemle serbestçe çizilir; yüz, kıyafet ve doku kaynaktan alınmaz.
+    if str(req.get('op') or 'generate') == 'generate' and req.get('compositionImage'):
+        strength = max(0.1, min(1.0, float(req.get('compositionStrength') or 0.7)))
+        guide = b64_to_rgb(req['compositionImage'])
+        task.input_image_checkbox = True
+        task.current_tab = 'ip'
+        task.cn_tasks[flags.cn_cpds].append([guide, 0.25 + 0.35 * strength, strength])
     task.debugging_dino = False
     task.dino_erode_or_dilate = 0
     task.debugging_enhance_masks_checkbox = False

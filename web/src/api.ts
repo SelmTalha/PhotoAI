@@ -1212,6 +1212,9 @@ export interface AiPayload {
   objectPrompt?: string;
   backgroundMode?: 'white' | 'transparent';
   autoLayer?: boolean;
+  /** Görselden İstem: kaynağın kaba kompozisyonu üretime kılavuz olur (yalnızca SDXL) */
+  compositionImage?: string;
+  compositionStrength?: number;
   qualityTier?: '1K' | '2K' | '4K' | '8K';
   regenMode?: 'clothes' | 'replace';
   extractCutout?: boolean;
@@ -1339,7 +1342,11 @@ export const api = {
   describeModels: (start = false) =>
     fetch('/api/describe-image/models', { method: start ? 'POST' : 'GET' })
       .then((r) => j<{ ready: boolean; downloading: boolean; percent: number; error: string }>(r)),
-  describeImage: (body: { image: string; mode?: 'realistic' | 'blip' | 'wd14'; threshold?: number }) =>
+  vision: () => fetch('/api/vision').then((r) => j<VisionStatus>(r)),
+  visionInstall: (variant: VisionVariant) =>
+    fetch('/api/vision/install', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ variant }) }).then((r) => j<VisionStatus>(r)),
+  visionCancel: () => fetch('/api/vision/cancel', { method: 'POST' }).then((r) => j<VisionStatus>(r)),
+  describeImage: (body: { image: string; mode?: 'realistic' | 'blip' | 'wd14'; threshold?: number; vision?: VisionVariant | 'off' }) =>
     fetch('/api/describe-image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then((r) => j<DescribeImageResult>(r)),
   gallery: () => fetch('/api/gallery').then((r) => j<GalleryData>(r)),
@@ -1463,7 +1470,20 @@ export interface StoredSession {
   workspaces: StoredWorkspace[];
 }
 
+export type VisionVariant = 'small' | 'large';
+export interface VisionStatus {
+  supported: boolean;
+  hardware: { gpu: { name: string; totalMb: number } | null; cpu: string; threads: number; ramGb: number };
+  recommended: { variant: VisionVariant | null; reason: string };
+  variants: { id: VisionVariant; label: string; bytes: number; installed: boolean }[];
+  runner: boolean;
+  job: { variant: VisionVariant; percent: number } | null;
+  error: string;
+}
 export interface DescribeImageResult {
+  /** Gelişmiş betimleme modelinin çıktısı; model kurulu değilse null */
+  vision?: Record<string, string> | null;
+  visionError?: string;
   ok: boolean;
   mode: 'realistic' | 'blip' | 'wd14';
   blipCaption: string;

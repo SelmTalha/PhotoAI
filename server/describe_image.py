@@ -14,7 +14,9 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--fooocus-dir', required=True)
@@ -22,6 +24,10 @@ parser.add_argument('--image', required=True)
 parser.add_argument('--mode', default='realistic', choices=['realistic', 'blip', 'wd14'])
 parser.add_argument('--threshold', type=float, default=0.35)
 parser.add_argument('--use-expansion', action='store_true')
+parser.add_argument('--vlm-exe', default='')
+parser.add_argument('--vlm-model', default='')
+parser.add_argument('--vlm-mmproj', default='')
+parser.add_argument('--vlm-gpu', action='store_true')
 args = parser.parse_args()
 
 FOOOCUS_DIR = os.path.abspath(args.fooocus_dir)
@@ -184,6 +190,63 @@ def run_blip(img_rgb: np.ndarray) -> str:
     return cap.strip()
 
 
+VLM_FIELDS = {
+    'medium': 'photograph, or the art style if it is not a photo',
+    'lowest': 'lowest body part of the people inside the frame (e.g. shoulders, waist, thighs, feet), or none',
+    'shot': 'shot size; must agree with "lowest"',
+    'view': 'camera side relative to the main subject',
+    'caption': 'one natural sentence, at most 35 words: who (count, adult couple / friends / etc., hair) and exactly what they do '
+               'together: positions, body contact, lean, head tilt. Start directly with the subject, e.g. "an adult couple ..."',
+    'hands': 'where each visible arm and hand is and what it touches; empty if not visible',
+    'faces': 'gaze and expression of each visible face, eyes open or closed; empty if faces are not visible',
+    'clothing': 'clothing and accessories of each person with colors',
+    'setting': 'location, background and foreground elements',
+    'layout': 'who is left and right, where they sit in the frame, how much they fill, background blur',
+    'light': 'light source, direction, time of day, color mood',
+}
+VLM_ENUMS = {
+    'shot': ['extreme close-up', 'close-up', 'head and shoulders shot', 'waist-up medium shot', 'knee-up shot', 'full body shot', 'wide shot'],
+    'view': ['front view', 'three-quarter view', 'side profile view', 'view from behind', 'high angle view', 'low angle view', 'overhead view'],
+}
+VLM_PROMPT = (
+    'Describe this image so that an image generator can create a new image with the same pose and composition. '
+    'Only state what is clearly visible; never contradict yourself. Use left and right as seen in the image. '
+    'Except for caption, use compact comma-separated English phrases, at most 20 words per field. '
+    'No phrases like "the image shows". Never name real people. Return JSON with these fields:\n'
+    + '\n'.join(f'- {k}: {v}' + (f" (one of: {', '.join(VLM_ENUMS[k])})" if k in VLM_ENUMS else '') for k, v in VLM_FIELDS.items())
+)
+
+
+def run_vlm(img: Image.Image) -> dict:
+    """Yerel görsel-dil modeli (Qwen3-VL / llama.cpp). Ekran kartında olmazsa işlemcide yeniden dener."""
+    small = img.convert('RGB')
+    small.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+    schema = {'type': 'object', 'properties': {k: {'enum': VLM_ENUMS[k]} if k in VLM_ENUMS else {'type': 'string', 'maxLength': 280} for k in VLM_FIELDS},
+              'required': list(VLM_FIELDS), 'additionalProperties': False}
+    err = ''
+    with tempfile.TemporaryDirectory(prefix='photoai_vlm_') as td:
+        pic = os.path.join(td, 'in.jpg')
+        small.save(pic, quality=94)
+        for ngl in (['99', '0'] if args.vlm_gpu else ['0']):
+            cmd = [args.vlm_exe, '-m', args.vlm_model, '--mmproj', args.vlm_mmproj, '--image', pic, '-p', VLM_PROMPT,
+                   '--json-schema', json.dumps(schema), '--temp', '0.1', '-n', '700', '-c', '4096', '-ngl', ngl]
+            if ngl == '0':
+                cmd += ['--no-mmproj-offload', '--device', 'none']
+            try:
+                p = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, timeout=400, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+                out = p.stdout.decode('utf-8', 'replace')
+                m = re.search(r'\{.*\}', out, re.S)
+                if p.returncode == 0 and m:
+                    data = json.loads(m.group(0))
+                    res = {k: re.sub(r'\s+', ' ', str(data.get(k) or '')).strip(' .,;') for k in VLM_FIELDS}
+                    res['device'] = 'gpu' if ngl != '0' else 'cpu'
+                    return res
+                err = p.stderr.decode('utf-8', 'replace')[-600:] or 'boş yanıt'
+            except (subprocess.TimeoutExpired, ValueError, OSError) as e:
+                err = str(e)[-300:]
+    raise RuntimeError(err)
+
+
 def run_wd14(img_rgb: np.ndarray, threshold: float = 0.35) -> list[tuple[str, float]]:
     if not os.path.isfile(WD14_ONNX) or not os.path.isfile(WD14_CSV):
         return []
@@ -335,7 +398,7 @@ def analyze_forensics(img_rgb: np.ndarray) -> dict:
     }
 
 
-def classify_and_build_recipe(blip: str, wd14: list[tuple[str, float]], fx: dict, mode: str) -> dict:
+def classify_and_build_recipe(blip: str, wd14: list[tuple[str, float]], fx: dict, mode: str, vlm: dict | None = None) -> dict:
     tag_map = {t: sc for t, sc in wd14}
     tag_names = [t for t, _ in wd14]
     tag_set = set(tag_names)
@@ -347,6 +410,10 @@ def classify_and_build_recipe(blip: str, wd14: list[tuple[str, float]], fx: dict
     has_person = any(k in tag_set for k in ('1girl', '1boy', '2girls', 'solo', 'woman', 'man', 'portrait', 'looking at viewer', 'realistic')) or any(w in blip.lower() for w in ('woman', 'girl', 'man', 'person', 'lady', 'model', 'portrait'))
 
     is_art = art_signals >= 0.75 and photo_score < 0.75
+    if vlm:
+        medium = vlm['medium'].lower()
+        is_art = not re.search(r'photo', medium) and bool(re.search(r'illustrat|paint|anime|draw|sketch|cartoon|render|comic|art', medium))
+        has_person = has_person or bool(re.search(r'\b(man|men|woman|women|person|people|couple|boy|girl|child|lady|adults?)\b', vlm['caption'].lower()))
     is_fantasy = fantasy_signals >= 0.65
     is_night = ('night' in tag_set or 'moon' in tag_set or 'neon' in tag_set or fx['lighting'] == 'dark_moody')
     is_raw_candid = (not is_art and not is_fantasy and (fx['grainScore'] > 5.5 or 'outdoors' in tag_set or 'street' in tag_set))
@@ -375,6 +442,16 @@ def classify_and_build_recipe(blip: str, wd14: list[tuple[str, float]], fx: dict
     # Pozitif istem sentezi
     if mode == 'wd14':
         positive = ', '.join(tag_names)
+    elif vlm:
+        # CLIP ilk sözcüklere daha çok önem verir: kim, poz ve kadraj önce; ışık ve ton en sonda
+        lead = vlm['medium'] if is_art else 'photograph'
+        order = [f"{vlm['shot']} {lead} of {vlm['caption'][:1].lower() + vlm['caption'][1:]}", vlm['view'], vlm['hands'],
+                 vlm['faces'], vlm['layout'], vlm['clothing'], vlm['setting'], vlm['light']]
+        if has_person and not is_art:
+            order.append('natural skin texture')
+        if vlm['view'] == 'view from behind':
+            order.remove(vlm['faces'])  # arkadan görünümde yüz tarifi modeli yanıltır
+        positive = ', '.join(p for p in order if p and not re.match(r'(none|n/a|empty|not visible|no visible)\b', p.lower()))
     elif mode == 'blip':
         positive = ', '.join([p for p in [blip, fx['lightingEn'], fx['toneEn'], fx['lensEn']] if p])
     else:
@@ -569,17 +646,26 @@ def main():
     fx = analyze_forensics(img_np)
     blip = ''
     wd14 = []
-    if args.mode in ('realistic', 'blip'):
+    vlm = None
+    vlm_error = ''
+    if args.mode == 'realistic' and args.vlm_exe:
+        try:
+            vlm = run_vlm(rgb_img)
+        except RuntimeError as e:
+            vlm_error = str(e)  # temel analizle devam et, arayüz uyarı gösterir
+    if args.mode in ('realistic', 'blip') and not vlm:
         blip = run_blip(img_np)
     if args.mode in ('realistic', 'wd14'):
         wd14 = run_wd14(img_np, threshold=args.threshold)
 
-    recipe = classify_and_build_recipe(blip, wd14, fx, args.mode)
+    recipe = classify_and_build_recipe(blip, wd14, fx, args.mode, vlm)
 
     result = {
         'ok': True,
         'mode': args.mode,
         'blipCaption': blip,
+        'vision': vlm,
+        'visionError': vlm_error,
         'wd14Tags': [t for t, _ in wd14],
         'forensics': fx,
         'embeddedMetadata': embedded,

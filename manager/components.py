@@ -522,6 +522,23 @@ def _known_folder(guid: str) -> Path | None:
 
 
 # ---------------------------------------------------------------- modeller
+def vision_advice() -> tuple[str, str]:
+    """İsteğe bağlı betimleme modeli önerisi: (katalog kimliği ya da '', açıklama). Eşikler server/vision.mjs ile aynı."""
+    name, mb = "", 0
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=6, creationflags=0x08000000).stdout
+        name, total = [x.strip() for x in out.splitlines()[0].split(",")]
+        mb = int(total)
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        pass
+    if mb >= 5632:
+        return "vision_large", f"{name} ({round(mb / 1024)} GB): büyük model önerilir."
+    if mb >= 3584:
+        return "vision_small", f"{name} ({round(mb / 1024)} GB): küçük model önerilir."
+    return "vision_small", "En az 4 GB bellekli NVIDIA kart bulunamadı: küçük model önerilir."
+
+
 def download_model(ctx: Ctx, lay: Layout, catalog: dict, item: dict) -> Path:
     lay.ensure_dirs()
     dest = cat.model_path(lay, item)

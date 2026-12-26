@@ -220,6 +220,60 @@
       "size": 52602,
       "sha256": "32f7f838e0c6d8f13437ba8411e77a4688d77a2e34df8857e4ef4d51f6b97692",
       "source": "huggingface.co/lllyasviel/fooocus_inpaint"
+    },
+    {
+      "id": "vision_small",
+      "name": "Qwen3-VL 2B (küçük)",
+      "kind": "vision",
+      "family": "vision",
+      "group": "vision",
+      "desc": "Daha hızlı; 4 GB ekran kartı ya da işlemci yeterli.",
+      "file": "Qwen3VL-2B-Instruct-Q4_K_M.gguf",
+      "url": "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/main/Qwen3VL-2B-Instruct-Q4_K_M.gguf",
+      "size": 1107409952,
+      "sha256": "089d75c52f4b7ffc56ba998ffc50aae89fcafc755f9e7208aacca281dca6c2ae",
+      "source": "huggingface.co/Qwen",
+      "with": ["vision_small_mmproj"]
+    },
+    {
+      "id": "vision_small_mmproj",
+      "name": "Qwen3-VL 2B görsel kodlayıcı",
+      "kind": "vision",
+      "family": "vision",
+      "group": "hidden",
+      "desc": "Küçük model ile birlikte gelir.",
+      "file": "mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf",
+      "url": "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/main/mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf",
+      "size": 445053216,
+      "sha256": "f9a68fabba69c3b81e153367b2c7521030b0fa8bb0de400c9599c8e6725f9c82",
+      "source": "huggingface.co/Qwen"
+    },
+    {
+      "id": "vision_large",
+      "name": "Qwen3-VL 4B (büyük)",
+      "kind": "vision",
+      "family": "vision",
+      "group": "vision",
+      "desc": "Daha isabetli; en az 6 GB ekran kartı önerilir.",
+      "file": "Qwen3VL-4B-Instruct-Q4_K_M.gguf",
+      "url": "https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/Qwen3VL-4B-Instruct-Q4_K_M.gguf",
+      "size": 2497281664,
+      "sha256": "66358cb18bb6b3b1b6675aa412c7a88ef01d228f481184d13668e5201c730a0a",
+      "source": "huggingface.co/Qwen",
+      "with": ["vision_large_mmproj"]
+    },
+    {
+      "id": "vision_large_mmproj",
+      "name": "Qwen3-VL 4B görsel kodlayıcı",
+      "kind": "vision",
+      "family": "vision",
+      "group": "hidden",
+      "desc": "Büyük model ile birlikte gelir.",
+      "file": "mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf",
+      "url": "https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf",
+      "size": 453974304,
+      "sha256": "30ba2c7dd3127a4561b6cba9d13d0f711c91bdb38742e2f56d73c8cb596bd06d",
+      "source": "huggingface.co/Qwen"
     }
   ]
 }

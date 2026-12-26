@@ -49,6 +49,8 @@ def refresh(layout: Layout) -> tuple[dict, bool]:
 
 def model_dir(layout: Layout, item: dict) -> Path:
     kind, family = item.get("kind"), item.get("family", "sdxl")
+    if family == "vision":
+        return layout.models / "vision"
     if family == "flux":
         return layout.flux / "loras" if kind == "lora" else layout.flux
     return {

@@ -545,6 +545,8 @@ class OverviewPage(QWidget):
 class ModelsPage(QWidget):
     GROUPS = (("default", "Varsayılan model", "Kurulumda gelen, Photo AI'ın hemen görsel üretmesini sağlayan model."),
               ("standard_loras", "Standart LoRA'lar", "Fooocus'un hız modları (Extreme Speed, Lightning, Hyper-SD) ve kontrast LoRA'sı."),
+              ("vision", "Görselden istem: gelişmiş betimleme (isteğe bağlı)", "Kurarsanız pozu, kompozisyonu ve kişileri "
+               "cümlelerle anlatır. Kurmazsanız temel analiz çalışmaya devam eder. Birini seçmeniz yeterlidir."),
               ("extra", "Ek modeller", "Resmi kaynaklarından indirilebilen diğer modeller."))
 
     def __init__(self, win: MainWindow):
@@ -566,6 +568,10 @@ class ModelsPage(QWidget):
                 continue
             self.body.addWidget(label(title, "h2"))
             self.body.addWidget(label(desc, "muted", wrap=True))
+            self._advised = ""
+            if group == "vision":
+                self._advised, why = comp.vision_advice()
+                self.body.addWidget(label(why, "muted", wrap=True))
             for it in items:
                 self.body.addWidget(self._row(it))
             if group == "standard_loras":
@@ -645,6 +651,8 @@ class ModelsPage(QWidget):
         h.addLayout(texts, 1)
         installed = comp.model_installed(lay, it)
         p = cat.model_path(lay, it)
+        if it["id"] == getattr(self, "_advised", ""):
+            h.addWidget(chip("Önerilen", T.ACCENT2))
         if installed:
             h.addWidget(chip("Kurulu", T.OK))
             h.addWidget(button("Sil", "danger", lambda _=False, p=p: self._recycle([p])))

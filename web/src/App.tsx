@@ -83,6 +83,8 @@ export default function App() {
   const [shutdownDone, setShutdownDone] = useState(false);
   const [showRegenObj, setShowRegenObj] = useState(false);
   const [showImageToPrompt, setShowImageToPrompt] = useState(false);
+  /** Görselden İstem'den gelen kompozisyon kılavuzu; yalnızca aktarıldığı çalışma alanında, kaldırılana dek geçerli */
+  const [compGuide, setCompGuide] = useState<{ wsId: string; data: string } | null>(null);
   const [itpInitialImg, setItpInitialImg] = useState<{ url: string; name: string } | null>(null);
   const [showGallery, setShowGallery] = useState(false);
   const [showStats, setShowStats] = useState(false);
@@ -1320,6 +1322,7 @@ export default function App() {
             exactSize: op === 'generate' && !!localSettings.useCustomSize,
             qualityTier: (op === 'upscale' ? '4K' : '1K') as LocalGenSettings['qualityTier'],
             seed: opts?.randomSeed ? -1 : localSettings.seed,
+            compositionImage: op === 'generate' && !objectOnly && compGuide?.wsId === wsId && !isFluxModel(localSettings.checkpoint) ? compGuide.data : undefined,
           }
         : {
             engine: 'gemini' as const,
@@ -2057,7 +2060,14 @@ export default function App() {
   const panelLabel = (p: PanelId) => (p === 'ai' ? 'Yapay Zekâ' : p === 'faceswap' ? 'Face Swap' : p === 'lora' ? `LoRA (${activeLoraCount})` : p === 'styles' ? `Stiller (${localSettings.styles.length})` : p === 'props' ? 'Özellikler & Renk' : `Katmanlar (${state.layers.filter((x) => !x.groupId).length})`);
   const panelIcon = (p: PanelId) => (p === 'ai' ? '✦' : p === 'faceswap' ? '☺' : p === 'lora' ? '❖' : p === 'styles' ? '✧' : p === 'props' ? '◐' : '▤');
   const renderPanel = (p: PanelId) => {
-    if (p === 'ai') return (
+    if (p === 'ai') return (<>
+              {compGuide?.wsId === activeId && !isFluxModel(localSettings.checkpoint) && (
+                <div className="comp-guide">
+                  <img src={`data:image/jpeg;base64,${compGuide.data}`} alt="" />
+                  <span><b>Kompozisyon kılavuzu açık</b><small>Yeni görseller bu poz ve yerleşimi izler.</small></span>
+                  <button type="button" className="chip" onClick={() => setCompGuide(null)}>Kaldır</button>
+                </div>
+              )}
               <AIPanel
                 config={config}
                 engine={engine}
@@ -2097,7 +2107,7 @@ export default function App() {
                 setSource={setAiSource}
                 run={runAI}
                 openSettings={() => setShowSettings(true)}
-              />);
+              /></>);
     if (p === 'faceswap') return (
       <FacePanel editor={editor} notify={notify} setMask={(m) => setMask(m)} onMaskTool={() => setTool('mask')}
         job={faceJob} onSwap={runFaceSwap} memVersion={faceMemVersion} />
@@ -2574,6 +2584,7 @@ export default function App() {
           onGrabLayer={() => (sel ? canvasToBase64(processed(sel)) : null)}
           onApply={(p: ApplyDescribedPayload) => {
             updateWs(activeId, (w) => ({ ...w, lastPrompt: p.positivePrompt }));
+            setCompGuide(p.compositionImage ? { wsId: activeId, data: p.compositionImage } : null);
             setPromptLang('en');
             const availSdxlLoras = new Set(localStatus?.loras || []);
             const availFluxLoras = new Set(localStatus?.fluxLoras || []);

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AppUpdateInfo, AppUpdateJob, Config, DescribeImageResult, EngineMode, LocalGenSettings, LocalLora, LocalStatus, LoraComboPreset, SavedLoraPreset, SavedPreset, Usage } from '../api';
+import type { AppUpdateInfo, AppUpdateJob, Config, DescribeImageResult, EngineMode, LocalGenSettings, LocalLora, LocalStatus, LoraComboPreset, SavedLoraPreset, SavedPreset, Usage, VisionStatus, VisionVariant } from '../api';
 import { FLUX_CHECKPOINT_ID, FLUX_DEV_CHECKPOINT_ID, FLUX_LORA_COMBOS, OP_LABEL, UPDATE_CHECK_KEY, api, computeLoraDistortion, computeStackDistortion, estimateLayerSec, evaluateSettingsImpact, fmtDuration, fmtNum, fmtUsd, getDefaultPerfForModel, getModelCombos, getModelKey, getModelPerfList, getModelShortLabel, isDmdModel, isFluxDevModel, isFluxModel, normalizePerfForModel } from '../api';
 import type { ExpandPad } from '../imaging';
 import { IClose, IFolder, IPlus, ITrash } from './Icons';
@@ -1650,6 +1650,72 @@ export interface ApplyDescribedPayload {
   aspect?: string;
   loras?: LocalLora[];
   fluxLoras?: LocalLora[];
+  /** Kaynağın küçültülmüş hâli (base64): üretimde kaba kompozisyon kılavuzu olur */
+  compositionImage?: string;
+}
+
+const visionGb = (n: number) => (n / 1e9).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' GB';
+
+/** Kompozisyon kılavuzu için küçük JPEG (saydam alanlar beyaz) */
+async function guideJpeg(dataUrl: string): Promise<string> {
+  const im = new Image();
+  im.src = dataUrl;
+  await im.decode();
+  const k = Math.min(1, 1216 / Math.max(im.naturalWidth, im.naturalHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(im.naturalWidth * k));
+  c.height = Math.max(1, Math.round(im.naturalHeight * k));
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(im, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.92).split(',')[1];
+}
+
+/** İsteğe bağlı gelişmiş betimleme modeli: donanıma göre öneri, seçim kullanıcıda */
+function VisionModelCard({ st, setSt }: { st: VisionStatus; setSt: (s: VisionStatus) => void }) {
+  const [err, setErr] = useState('');
+  const [open, setOpen] = useState(false);
+  const running = !!st.job;
+  useEffect(() => {
+    if (!running) return;
+    const t = window.setInterval(() => { api.vision().then(setSt).catch(() => {}); }, 1200);
+    return () => window.clearInterval(t);
+  }, [running, setSt]);
+  const act = (p: Promise<VisionStatus>) => { setErr(''); p.then(setSt).catch((e) => setErr((e as Error).message)); };
+  const any = st.variants.some((v) => v.installed) && st.runner;
+  if (any && !running && !open && !err && !st.error) {
+    return (
+      <div className="itp-vision-ok">
+        <span>✓ Gelişmiş betimleme kurulu</span>
+        <button type="button" className="chip" onClick={() => setOpen(true)}>Modeller</button>
+      </div>
+    );
+  }
+  return (
+    <div className="card itp-vision">
+      <div className="itp-fx-head">
+        <b>{any ? 'Betimleme modelleri' : 'Daha iyi sonuç için: gelişmiş betimleme modeli'}</b>
+        {any && !running && <button type="button" className="chip" onClick={() => setOpen(false)}>Kapat</button>}
+      </div>
+      {!any && <p className="muted small">İsteğe bağlıdır. Kurarsanız pozu, kimin nerede durduğunu, bakışları ve kadrajı cümlelerle anlatır. Kurmazsanız temel analiz çalışmaya devam eder.</p>}
+      <p className="muted small">{st.recommended.reason}</p>
+      {st.variants.map((v) => (
+        <div key={v.id} className="itp-vision-row">
+          <div>
+            <b>{v.label}</b>{st.recommended.variant === v.id && <span className="combo-tag">Size önerilen</span>}
+            <small className="muted">{visionGb(v.bytes)} · {v.id === 'large' ? 'daha isabetli, en az 6 GB ekran kartı' : 'daha hızlı, 4 GB ekran kartı ya da işlemci'}</small>
+          </div>
+          {st.job?.variant === v.id
+            ? <button type="button" className="btn sm" onClick={() => act(api.visionCancel())}>%{st.job.percent} · Durdur</button>
+            : v.installed && st.runner
+              ? <span className="combo-tag">Kurulu</span>
+              : <button type="button" className={'btn sm' + (st.recommended.variant === v.id ? ' primary' : '')} disabled={running} onClick={() => act(api.visionInstall(v.id))}>Kur</button>}
+        </div>
+      ))}
+      {(err || st.error) && <div className="error">{err || st.error}</div>}
+    </div>
+  );
 }
 
 export function ImageToPromptModal({
@@ -1679,6 +1745,18 @@ export function ImageToPromptModal({
   const fileInpRef = useRef<HTMLInputElement>(null);
   const initLoadedRef = useRef(false);
   const [prepPct, setPrepPct] = useState<number | null>(null);
+  const [visionSt, setVisionSt] = useState<VisionStatus | null>(null);
+  const [visionPick, setVisionPick] = useState<VisionVariant | 'off' | ''>('');
+  const [keepComp, setKeepComp] = useState(true);
+  useEffect(() => {
+    api.vision().then((s) => {
+      // Model, Model Yöneticisi'nden indirilmişse yalnızca küçük çalıştırıcı eksiktir
+      const have = s.variants.find((v) => v.installed);
+      if (have && !s.runner && !s.job) return api.visionInstall(have.id).then(setVisionSt);
+      setVisionSt(s);
+    }).catch(() => {});
+  }, []);
+  const visionReady = visionSt?.runner ? visionSt.variants.filter((v) => v.installed) : [];
   const closedRef = useRef(false);
   useEffect(() => { closedRef.current = false; return () => { closedRef.current = true; }; }, []);
 
@@ -1717,7 +1795,7 @@ export function ImageToPromptModal({
         m = await api.describeModels();
       }
       setPrepPct(null);
-      const out = await api.describeImage({ image: dataUrl, mode: runMode });
+      const out = await api.describeImage({ image: dataUrl, mode: runMode, vision: visionPick || undefined });
       setRes(out);
       setPosText(out.positivePrompt || '');
       setNegText(out.negativePrompt || '');
@@ -1865,7 +1943,7 @@ export function ImageToPromptModal({
 
             <div className="itp-mode-row">
               <select value={mode} onChange={(e) => setMode(e.target.value as 'realistic' | 'blip' | 'wd14')}>
-                <option value="realistic">En Realistik Tam Betimleme (BLIP + WD14 + Işık/Lens)</option>
+                <option value="realistic">Tam Betimleme (kişiler, poz, kompozisyon, ışık)</option>
                 <option value="blip">Doğal Fotoğraf Cümlesi (BLIP)</option>
                 <option value="wd14">Detaylı Etiket Listesi (WD14)</option>
               </select>
@@ -1879,7 +1957,19 @@ export function ImageToPromptModal({
               </button>
             </div>
 
+            {mode === 'realistic' && visionReady.length > 0 && (
+              <div className="itp-mode-row">
+                <select value={visionPick} onChange={(e) => setVisionPick(e.target.value as VisionVariant | 'off' | '')}>
+                  <option value="">Betimleme modeli: otomatik (kurulu en iyisi)</option>
+                  {visionReady.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+                  <option value="off">Temel analiz (BLIP + WD14)</option>
+                </select>
+              </div>
+            )}
+            {visionSt?.supported && <VisionModelCard st={visionSt} setSt={setVisionSt} />}
+
             {err && <div className="error">{err}</div>}
+            {res?.visionError && <div className="error">Gelişmiş betimleme modeli çalışmadı, temel analiz kullanıldı.</div>}
 
             {res && (
               <div className="card itp-fx-card">
@@ -1907,7 +1997,7 @@ export function ImageToPromptModal({
                 <span className="spinner" />
                 <span>{prepPct !== null
                   ? `Görsel analiz modelleri bir kereye mahsus indiriliyor (1,2 GB) · %${prepPct}`
-                  : 'Görsel okunuyor (BLIP + WD14 + Işık & Metadata Analizi — aktif GPU oturumunuz etkilenmez)…'}</span>
+                  : 'Görsel okunuyor; kişiler, poz, kompozisyon ve ışık çıkarılıyor…'}</span>
               </div>
             )}
 
@@ -1929,7 +2019,7 @@ export function ImageToPromptModal({
 
             <div className="itp-field">
               <div className="itp-field-head">
-                <b>Pozitif İstem (En Realistik Tam Betimleme)</b>
+                <b>Pozitif İstem</b>
                 <button type="button" className="chip" disabled={!posText} onClick={() => copyText(posText, 'pos')}>
                   {copied === 'pos' ? '✓ Kopyalandı' : 'Kopyala'}
                 </button>
@@ -2008,7 +2098,11 @@ export function ImageToPromptModal({
 
         <div className="actions">
           <button type="button" className="btn ghost" onClick={onClose}>Kapat</button>
-          <span className="muted small" style={{ marginLeft: 4 }}>Ayarlar aktarılır, siz Oluştur’a basmadan üretim başlamaz.</span>
+          <label className="itp-comp" title="Kaynağın yalnızca kaba yerleşimi üretime yön verir; yüz, kıyafet ve doku yeniden üretilir. SDXL modellerinde çalışır.">
+            <input type="checkbox" checked={keepComp} disabled={targetEngine === 'flux' && fluxInstalled} onChange={(e) => setKeepComp(e.target.checked)} />
+            Poz ve kompozisyonu koru
+          </label>
+          <span className="muted small" style={{ marginLeft: 4 }}>Siz Oluştur’a basmadan üretim başlamaz.</span>
           <span className="grow" />
           <button
             type="button"
@@ -2022,7 +2116,12 @@ export function ImageToPromptModal({
             type="button"
             className="btn primary"
             disabled={!posText.trim() || !res}
-            onClick={() => { onApply(buildPayload(true, false)); onClose(); }}
+            onClick={async () => {
+              const p = buildPayload(true, false);
+              if (keepComp && !p.useFluxTarget) p.compositionImage = await guideJpeg(imgDataUrl).catch(() => undefined);
+              onApply(p);
+              onClose();
+            }}
           >
             ★ Uygula ve Benzerini Üretmeye Hazırla
           </button>

@@ -1,6 +1,7 @@
 // Photo AI — HTTP arka ucu. Yerel Fooocus GPU motoru + Gemini API + Resimler\PhotoAI otomatik kayıt.
 import { registerAppUpdate } from './app_update.mjs';
 import { describeModelsStatus, startDescribeModels } from './describe_models.mjs';
+import { cancelVision, installVision, visionArgs, visionStatus } from './vision.mjs';
 import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -940,8 +941,20 @@ app.post('/api/describe-image/models', (_req, res) => {
   res.json(describeModelsStatus(dir));
 });
 
+// İsteğe bağlı gelişmiş betimleme modeli (küçük / büyük) — kullanıcı seçer, kurulumla gelmez
+app.get('/api/vision', async (_req, res) => res.json(await visionStatus()));
+app.post('/api/vision/install', async (req, res) => {
+  try {
+    installVision(String(req.body?.variant || ''));
+    res.json(await visionStatus());
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+app.post('/api/vision/cancel', async (_req, res) => { cancelVision(); res.json(await visionStatus()); });
+
 app.post('/api/describe-image', async (req, res) => {
-  const { image, mode = 'realistic', threshold = 0.35 } = req.body || {};
+  const { image, mode = 'realistic', threshold = 0.35, vision } = req.body || {};
   if (!image || typeof image !== 'string') {
     res.status(400).json({ error: 'Analiz edilecek görsel verisi eksik.' });
     return;
@@ -972,11 +985,12 @@ app.post('/api/describe-image', async (req, res) => {
   const tmpFile = path.join(os.tmpdir(), `photoai_desc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}${ext}`);
   try {
     fs.writeFileSync(tmpFile, Buffer.from(b64, 'base64'));
+    const vlm = mode === 'realistic' && vision !== 'off' ? await visionArgs(vision) : null;
     const stdout = await new Promise((resolve, reject) => {
       execFile(
         pyExe,
-        [scriptPath, '--fooocus-dir', fooocusDir, '--image', tmpFile, '--mode', String(mode), '--threshold', String(threshold)],
-        { cwd: fooocusDir, maxBuffer: 16 * 1024 * 1024, timeout: 120_000, windowsHide: true },
+        [scriptPath, '--fooocus-dir', fooocusDir, '--image', tmpFile, '--mode', String(mode), '--threshold', String(threshold), ...(vlm || [])],
+        { cwd: fooocusDir, maxBuffer: 16 * 1024 * 1024, timeout: vlm ? 900_000 : 120_000, windowsHide: true },
         (err, out, serr) => {
           if (err) reject(new Error((serr || err.message || 'Görsel analizi başarısız').slice(-400)));
           else resolve(out);

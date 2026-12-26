@@ -81,6 +81,17 @@ Kurulumdan sonra masaüstünde iki kısayol olur:
 
 `.pai` proje dosyaları Photo AI ile ilişkilendirilir. Kaldırırken indirilen motorlar her zaman silinir; modelleriniz ve ayarlarınız için kaldırıcı ayrıca sorar.
 
+### İsteğe bağlı: gelişmiş görselden istem
+
+Görselden istem, kurulumla gelen temel analizle çalışır. Pozu, kompozisyonu ve kişileri cümlelerle anlatması için **Görselden istem** penceresinden ya da Model Yöneticisi'nden bir betimleme modeli kurabilirsiniz; uygulama ekran kartınıza göre birini önerir:
+
+| Model | İndirme | Önerilen donanım |
+|---|---|---|
+| Küçük: Qwen3-VL 2B | ~1,6 GB | 4 GB ekran kartı ya da işlemci |
+| Büyük: Qwen3-VL 4B | ~3 GB | en az 6 GB ekran kartı |
+
+Modeller [huggingface.co/Qwen](https://huggingface.co/Qwen) (Apache 2.0), çalıştırıcı [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT) kaynağından iner ve tamamen bilgisayarınızda çalışır.
+
 ## Model Yöneticisi
 
 ![Model Yöneticisi](docs/model-yoneticisi.png)
