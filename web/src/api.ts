@@ -1336,6 +1336,9 @@ export const api = {
   translate: (text: string, from: 'tr' | 'en' = 'tr', to: 'tr' | 'en' = 'en') =>
     fetch('/api/translate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, from, to }) })
       .then((r) => j<{ translated: string; from: string; to: string; fallback?: boolean }>(r)),
+  describeModels: (start = false) =>
+    fetch('/api/describe-image/models', { method: start ? 'POST' : 'GET' })
+      .then((r) => j<{ ready: boolean; downloading: boolean; percent: number; error: string }>(r)),
   describeImage: (body: { image: string; mode?: 'realistic' | 'blip' | 'wd14'; threshold?: number }) =>
     fetch('/api/describe-image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then((r) => j<DescribeImageResult>(r)),

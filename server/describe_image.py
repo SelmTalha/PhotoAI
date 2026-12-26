@@ -37,6 +37,8 @@ from torchvision.transforms.functional import InterpolationMode
 import onnxruntime as ort
 
 
+# Gömülü Python (python310._pth) script klasörünü arama yoluna eklemez; model_paths için elle eklenir.
+sys.path.insert(1, os.path.dirname(os.path.abspath(__file__)))
 import model_paths
 CLIP_VISION_DIR = model_paths.sdxl_dir('clip_vision', FOOOCUS_DIR)
 BLIP_WEIGHTS = os.path.join(CLIP_VISION_DIR, 'model_base_caption_capfilt_large.pth')

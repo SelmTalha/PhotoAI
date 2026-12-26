@@ -1,5 +1,6 @@
 // Photo AI — HTTP arka ucu. Yerel Fooocus GPU motoru + Gemini API + Resimler\PhotoAI otomatik kayıt.
 import { registerAppUpdate } from './app_update.mjs';
+import { describeModelsStatus, startDescribeModels } from './describe_models.mjs';
 import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -930,6 +931,15 @@ app.post('/api/translate', async (req, res) => {
 });
 
 // ---------- Görselden İstem + Tahmini Üretim Metadata Analizi (CPU — GPU oturumunu bozmaz) ----------
+const describeFooocusDir = () => path.join(getPublicConfig().fooocusPath || path.join(ROOT, 'engines', 'fooocus'), 'Fooocus');
+app.get('/api/describe-image/models', (_req, res) => res.json(describeModelsStatus(describeFooocusDir())));
+app.post('/api/describe-image/models', (_req, res) => {
+  const dir = describeFooocusDir();
+  if (!fs.existsSync(dir)) { res.status(400).json({ error: 'Fooocus Python ortamı bulunamadı.' }); return; }
+  startDescribeModels(dir);
+  res.json(describeModelsStatus(dir));
+});
+
 app.post('/api/describe-image', async (req, res) => {
   const { image, mode = 'realistic', threshold = 0.35 } = req.body || {};
   if (!image || typeof image !== 'string') {
@@ -943,6 +953,11 @@ app.post('/api/describe-image', async (req, res) => {
   const scriptPath = path.join(ROOT, 'server', 'describe_image.py');
   if (!fs.existsSync(pyExe) || !fs.existsSync(fooocusDir)) {
     res.status(400).json({ error: 'Fooocus Python ortamı bulunamadı.' });
+    return;
+  }
+  // Modeller yokken analiz görselle ilgisiz, genel bir istem üretir: sessizce devam etme
+  if (!describeModelsStatus(fooocusDir).ready) {
+    res.status(409).json({ error: 'Görsel analiz modelleri henüz inmedi.' });
     return;
   }
 

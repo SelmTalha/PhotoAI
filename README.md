@@ -66,7 +66,7 @@ Koyu temalı sihirbaz şu bileşenleri sorar. **Tam kurulum** hepsini seçer ve 
 | Bileşen | İndirme | Kaynak |
 |---|---|---|
 | Photo AI uygulaması + Model Yöneticisi | kurulum dosyasında | bu depo |
-| Fooocus 2.5.5 (SDXL motoru, gömülü Python + PyTorch CUDA 12.1) | ~2 GB | [lllyasviel/Fooocus](https://github.com/lllyasviel/Fooocus) |
+| Fooocus 2.5.5 (SDXL motoru, gömülü Python + PyTorch CUDA 12.1, görsel analiz modelleri) | ~3,5 GB | [lllyasviel/Fooocus](https://github.com/lllyasviel/Fooocus) |
 | Varsayılan model: Juggernaut XL v8 | 6,6 GB | [huggingface.co/lllyasviel/fav_models](https://huggingface.co/lllyasviel/fav_models) |
 | Standart LoRA'lar: SDXL Offset, LCM, Lightning, Hyper-SD | 1,6 GB | Stability AI, lllyasviel/misc, mashb1t/misc |
 | FaceFusion 3.9.2 + varsayılan modelleri (yüz bulucu, hyperswap, GFPGAN…) | ~4 GB | [facefusion/facefusion](https://github.com/facefusion/facefusion) ve FaceFusion'ın kendi model deposu |

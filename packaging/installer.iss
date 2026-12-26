@@ -6,7 +6,7 @@
 
 #define AppName "Photo AI"
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.0.1"
 #endif
 #define AppPublisher "Selim Talha Çağlar"
 #define AppURL "https://github.com/SelmTalha/PhotoAI"
@@ -75,8 +75,8 @@ turkish.TypeCustom=Özel kurulum
 english.TypeCustom=Custom installation
 turkish.CompApp=Photo AI uygulaması ve Model Yöneticisi
 english.CompApp=Photo AI app and Model Manager
-turkish.CompFooocus=Fooocus SDXL motoru (yerel görsel üretimi · ~2 GB indirme)
-english.CompFooocus=Fooocus SDXL engine (local image generation · ~2 GB download)
+turkish.CompFooocus=Fooocus SDXL motoru (yerel görsel üretimi · ~3,5 GB indirme)
+english.CompFooocus=Fooocus SDXL engine (local image generation · ~3.5 GB download)
 turkish.CompModel=Varsayılan model: Juggernaut XL v8 (6,6 GB)
 english.CompModel=Default model: Juggernaut XL v8 (6.6 GB)
 turkish.CompLoras=Standart LoRA'lar: Offset, LCM, Lightning, Hyper-SD (1,6 GB)

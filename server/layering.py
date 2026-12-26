@@ -202,6 +202,9 @@ def cli():
     os.makedirs(wd, exist_ok=True)
 
     if args.mode == 'prep':
+        # Gömülü Python (python310._pth) script klasörünü arama yoluna eklemez; model_paths için elle eklenir.
+        import sys
+        sys.path.insert(1, os.path.dirname(os.path.abspath(__file__)))
         import model_paths
         os.environ['U2NET_HOME'] = model_paths.sdxl_dir('inpaint', os.path.abspath(args.fooocus_dir))
         from rembg import new_session, remove

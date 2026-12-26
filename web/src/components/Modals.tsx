@@ -28,7 +28,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
 }
 
 // ---------------- Hakkında ----------------
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.0.1';
 export const APP_COPYRIGHT = '© 2026 Selim Talha Çağlar';
 
 export function AboutModal({ onClose }: { onClose: () => void }) {
@@ -1678,6 +1678,9 @@ export function ImageToPromptModal({
   const [dragging, setDragging] = useState(false);
   const fileInpRef = useRef<HTMLInputElement>(null);
   const initLoadedRef = useRef(false);
+  const [prepPct, setPrepPct] = useState<number | null>(null);
+  const closedRef = useRef(false);
+  useEffect(() => { closedRef.current = false; return () => { closedRef.current = true; }; }, []);
 
   useEffect(() => {
     if (!initialImage || initLoadedRef.current) return;
@@ -1703,6 +1706,17 @@ export function ImageToPromptModal({
     setBusy(true);
     setErr('');
     try {
+      // Analiz modelleri kurulumda inmemişse ilk kullanımda iner
+      let m = await api.describeModels();
+      if (!m.ready) m = await api.describeModels(true);
+      while (!m.ready) {
+        if (m.error && !m.downloading) throw new Error(m.error);
+        setPrepPct(m.percent);
+        await new Promise((r) => window.setTimeout(r, 1000));
+        if (closedRef.current) return;
+        m = await api.describeModels();
+      }
+      setPrepPct(null);
       const out = await api.describeImage({ image: dataUrl, mode: runMode });
       setRes(out);
       setPosText(out.positivePrompt || '');
@@ -1710,6 +1724,7 @@ export function ImageToPromptModal({
     } catch (e) {
       setErr((e as Error).message || 'Görsel analizi başarısız oldu.');
     } finally {
+      setPrepPct(null);
       setBusy(false);
     }
   };
@@ -1860,7 +1875,7 @@ export function ImageToPromptModal({
                 disabled={!imgDataUrl || busy}
                 onClick={() => runAnalyze(imgDataUrl, mode)}
               >
-                {busy ? <><span className="spinner" /> Analiz…</> : 'Yeniden Analiz Et'}
+                {busy ? <><span className="spinner" /> {prepPct !== null ? `İndiriliyor %${prepPct}` : 'Analiz…'}</> : 'Yeniden Analiz Et'}
               </button>
             </div>
 
@@ -1890,7 +1905,9 @@ export function ImageToPromptModal({
             {busy && !res && (
               <div className="lora-test-running">
                 <span className="spinner" />
-                <span>Görsel okunuyor (BLIP + WD14 + Işık & Metadata Analizi — aktif GPU oturumunuz etkilenmez)…</span>
+                <span>{prepPct !== null
+                  ? `Görsel analiz modelleri bir kereye mahsus indiriliyor (1,2 GB) · %${prepPct}`
+                  : 'Görsel okunuyor (BLIP + WD14 + Işık & Metadata Analizi — aktif GPU oturumunuz etkilenmez)…'}</span>
               </div>
             )}
 
